@@ -766,7 +766,7 @@ namespace VisualPinball.Engine.DMD.Unity
 			var fallbackChanged = _lastFallbackSettings != null && !fallback.Equals(_lastFallbackSettings);
 			var settings = DmdBridgeConfig.Load(configPath, fallback);
 			if (fallbackChanged) {
-				CopyPresentationSettings(fallback, settings);
+				ApplyComponentPresentation(_lastFallbackSettings, fallback, settings);
 			}
 			_lastFallbackSettings = fallback.Clone();
 			return settings;
@@ -914,6 +914,20 @@ namespace VisualPinball.Engine.DMD.Unity
 			settings.NativeWindowTop = _nativeWindowTop;
 			settings.NativeWindowWidth = _nativeWindowWidth;
 			settings.NativeWindowHeight = _nativeWindowHeight;
+		}
+
+		/// <summary>
+		/// The component's look and placement over what DmdDevice.ini says, once one of the component's settings changed.
+		/// The stacking only when it is what changed: the window's own isn't read back into the component, so its value
+		/// can still be the default under an INI's <c>stayontop</c>.
+		/// </summary>
+		internal static void ApplyComponentPresentation(DmdBridgeSettings previous, DmdBridgeSettings component, DmdBridgeSettings target)
+		{
+			var stayOnTop = target.NativeWindowStayOnTop;
+			CopyPresentationSettings(component, target);
+			if (previous != null && component.NativeWindowStayOnTop == previous.NativeWindowStayOnTop) {
+				target.NativeWindowStayOnTop = stayOnTop;
+			}
 		}
 
 		private static void CopyPresentationSettings(DmdBridgeSettings source, DmdBridgeSettings target)
