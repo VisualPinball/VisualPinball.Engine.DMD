@@ -4,6 +4,7 @@
 using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
+using VisualPinball.Engine.DMD.Unity;
 
 namespace VisualPinball.Engine.DMD.Tests
 {
@@ -23,6 +24,32 @@ namespace VisualPinball.Engine.DMD.Tests
 		{
 			Assert.That(OnTop(false, new RectInt(700, 40, 512, 128), Player), Is.True, "over the playfield");
 			Assert.That(OnTop(false, new RectInt(1800, 1000, 512, 128), Player), Is.True, "partly over it");
+		}
+
+		private static DmdBridgeSettings ApplyComponent(DmdBridgeSettings previous, DmdBridgeSettings component, DmdBridgeSettings ini)
+		{
+			var method = typeof(DmdBridgePlayer).GetMethod("ApplyComponentPresentation", BindingFlags.Static | BindingFlags.NonPublic);
+			method.Invoke(null, new object[] { previous, component, ini });
+			return ini;
+		}
+
+		[Test]
+		public void AnotherEditOnTheComponentKeepsTheIniStacking()
+		{
+			// the INI says stayontop, the component's field is still its default, and only the dot size was changed on it
+			var previous = new DmdBridgeSettings { NativeWindowStayOnTop = false, DotSize = 0.9f };
+			var component = new DmdBridgeSettings { NativeWindowStayOnTop = false, DotSize = 0.7f };
+			var settings = ApplyComponent(previous, component, new DmdBridgeSettings { NativeWindowStayOnTop = true, DotSize = 0.9f });
+			Assert.That(settings.NativeWindowStayOnTop, Is.True);
+			Assert.That(settings.DotSize, Is.EqualTo(0.7f));
+		}
+
+		[Test]
+		public void ChangingTheStackingOnTheComponentOverridesTheIni()
+		{
+			var previous = new DmdBridgeSettings { NativeWindowStayOnTop = false };
+			var component = new DmdBridgeSettings { NativeWindowStayOnTop = true };
+			Assert.That(ApplyComponent(previous, component, new DmdBridgeSettings { NativeWindowStayOnTop = false }).NativeWindowStayOnTop, Is.True);
 		}
 
 		[Test]
