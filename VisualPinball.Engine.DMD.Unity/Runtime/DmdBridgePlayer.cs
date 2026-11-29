@@ -772,11 +772,13 @@ namespace VisualPinball.Engine.DMD.Unity
 			_appliedConfigWriteTimeUtc = writeTimeUtc;
 			var fallbackChanged = _lastFallbackSettings != null && !fallback.Equals(_lastFallbackSettings);
 			var settings = DmdBridgeConfig.Load(configPath, fallback);
+			if (iniChanged) {
+				// the INI was edited since: what it says now holds, as for the rest of the presentation, unless the
+				// stacking also changed on the component
+				_stayOnTopOverride = null;
+			}
 			if (fallbackChanged) {
 				_stayOnTopOverride = ApplyComponentPresentation(_lastFallbackSettings, fallback, settings, _stayOnTopOverride);
-			} else if (iniChanged) {
-				// the INI was edited since: what it says now holds, as for the rest of the presentation
-				_stayOnTopOverride = null;
 			}
 			_lastFallbackSettings = fallback.Clone();
 			return settings;
