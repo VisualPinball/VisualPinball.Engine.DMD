@@ -47,6 +47,7 @@ namespace VisualPinball.Engine.DMD.Player
 		{
 			var field = Field(id, label, kind, value, provider, minimum, maximum); field.Scope = ConfigurationScope.GlobalOnly; return field;
 		}
+		private static PluginField Describe(PluginField field, string description) { field.Description = description; return field; }
 		private static PluginField Coordinate(string id, string label, string row, int value, double? minimum = null, double? maximum = null)
 		{
 			var field = Field(id, label, SettingKind.Integer, value, minimum: minimum, maximum: maximum); field.Row = row; return field;
@@ -63,7 +64,7 @@ namespace VisualPinball.Engine.DMD.Player
 				Field("EnableNativeWindow", "Native borderless window", SettingKind.Boolean, false),
 				Coordinate("NativeWindowLeft", "Left", "native-position", 100), Coordinate("NativeWindowTop", "Top", "native-position", 100),
 				Coordinate("NativeWindowWidth", "Width", "native-size", 512, minimum: 1, maximum: 16384), Coordinate("NativeWindowHeight", "Height", "native-size", 128, minimum: 1, maximum: 16384),
-				Field("NativeWindowStayOnTop", "Keep on top", SettingKind.Boolean, false), Field("FlipHorizontally", "Mirror horizontally", SettingKind.Boolean, false)),
+				Describe(Field("NativeWindowStayOnTop", "Keep on top", SettingKind.Boolean, false), "Keeps the window above other applications. Over the player's own window it always stays on top, except in exclusive fullscreen."), Field("FlipHorizontally", "Mirror horizontally", SettingKind.Boolean, false)),
 			new PluginSettingsGroup("Cabinet hardware", "Outputs are acquired exclusively. A disabled plugin opens no device.",
 				Hardware("EnableZeDmd", "ZeDMD", SettingKind.Boolean, false), Hardware("ZeDmdPort", "ZeDMD port", SettingKind.Text, ""), Hardware("ZeDmdBrightness", "ZeDMD brightness", SettingKind.Integer, 8, minimum: 0, maximum: 15), Hardware("ZeDmdDebug", "ZeDMD diagnostics", SettingKind.Boolean, false),
 				Hardware("EnablePinDmd3", "PinDMD 3", SettingKind.Boolean, false), Hardware("PinDmd3Port", "PinDMD 3 port", SettingKind.Text, ""),

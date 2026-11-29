@@ -35,7 +35,7 @@ namespace VisualPinball.Engine.DMD.Unity
 				settings.NativeWindowTop,
 				settings.NativeWindowWidth,
 				settings.NativeWindowHeight,
-				settings.NativeWindowStayOnTop);
+				PlayerWindow.OnTop(settings.NativeWindowStayOnTop, settings.NativeWindowLeft, settings.NativeWindowTop, settings.NativeWindowWidth, settings.NativeWindowHeight));
 		}
 
 		public static DmdWindowStyle CreateStyle(DmdBridgeSettings settings)
