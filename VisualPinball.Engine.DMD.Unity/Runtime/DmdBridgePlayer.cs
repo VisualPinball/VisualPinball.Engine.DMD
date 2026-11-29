@@ -122,6 +122,7 @@ namespace VisualPinball.Engine.DMD.Unity
 		private bool _nativeWindowWarningLogged;
 		private bool _missingConfigWarningLogged;
 		private float _nextNativeWindowLayoutSyncTime;
+		private float _nextRestackTime;
 		private float _suppressNativeWindowLayoutSyncUntil;
 		private bool _defaultAltColorPathResolved;
 		private string _defaultAltColorPath;
@@ -237,7 +238,12 @@ namespace VisualPinball.Engine.DMD.Unity
 		{
 			// Drives a host-pumped native window (macOS/SDL) on the main thread; no-op on the
 			// self-driven Windows backend. Must run every frame.
-			(_managed ? _managedInput?.Pipeline as DmdPipeline : _pipeline)?.PumpMainThread();
+			var pipeline = _managed ? _managedInput?.Pipeline as DmdPipeline : _pipeline;
+			pipeline?.PumpMainThread();
+			if (pipeline != null && Time.unscaledTime >= _nextRestackTime) {
+				_nextRestackTime = Time.unscaledTime + SettingsCheckInterval;
+				pipeline.RestackNativeWindows(_settings?.NativeWindowStayOnTop ?? false);
+			}
 			if (_managed || PlayerIntegrationMode.HostManaged) return;
 
 			// Settings (component fields + DmdDevice.ini) change rarely; checking ~4x/sec keeps the
@@ -874,7 +880,9 @@ namespace VisualPinball.Engine.DMD.Unity
 			}
 
 			_nextNativeWindowLayoutSyncTime = Time.unscaledTime + 0.15f;
-			if (!_pipeline.TryReadNativeWindowLayout(out var left, out var top, out var width, out var height, out var stayOnTop, out var isMovingOrSizing)
+			// the window's stacking isn't the user's to change there, and over the player's window it's kept on top whatever
+			// the setting: only where it was moved to goes back into the settings
+			if (!_pipeline.TryReadNativeWindowLayout(out var left, out var top, out var width, out var height, out _, out var isMovingOrSizing)
 				|| isMovingOrSizing) {
 				return;
 			}
@@ -882,8 +890,7 @@ namespace VisualPinball.Engine.DMD.Unity
 			if (_nativeWindowLeft == left
 				&& _nativeWindowTop == top
 				&& _nativeWindowWidth == width
-				&& _nativeWindowHeight == height
-				&& _nativeWindowStayOnTop == stayOnTop) {
+				&& _nativeWindowHeight == height) {
 				return;
 			}
 
@@ -891,13 +898,13 @@ namespace VisualPinball.Engine.DMD.Unity
 			_nativeWindowTop = top;
 			_nativeWindowWidth = width;
 			_nativeWindowHeight = height;
-			_nativeWindowStayOnTop = stayOnTop;
-			CopyPresentationSettingsTo(_settings);
-			CopyPresentationSettingsTo(_appliedSettings);
-			CopyPresentationSettingsTo(_lastFallbackSettings);
+			CopyNativeWindowBoundsTo(_settings);
+			CopyNativeWindowBoundsTo(_appliedSettings);
+			CopyNativeWindowBoundsTo(_lastFallbackSettings);
 		}
 
-		private void CopyPresentationSettingsTo(DmdBridgeSettings settings)
+		// Not the stacking: that stays what the settings say, which can come from DmdDevice.ini rather than this component.
+		private void CopyNativeWindowBoundsTo(DmdBridgeSettings settings)
 		{
 			if (settings == null) {
 				return;
@@ -907,7 +914,6 @@ namespace VisualPinball.Engine.DMD.Unity
 			settings.NativeWindowTop = _nativeWindowTop;
 			settings.NativeWindowWidth = _nativeWindowWidth;
 			settings.NativeWindowHeight = _nativeWindowHeight;
-			settings.NativeWindowStayOnTop = _nativeWindowStayOnTop;
 		}
 
 		private static void CopyPresentationSettings(DmdBridgeSettings source, DmdBridgeSettings target)

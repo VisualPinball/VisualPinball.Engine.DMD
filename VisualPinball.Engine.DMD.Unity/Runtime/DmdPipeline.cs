@@ -177,6 +177,21 @@ namespace VisualPinball.Engine.DMD.Unity
 			}
 		}
 
+		/// <summary>
+		/// Keeps the native windows above the player's window where they lie over it, wherever they were moved, and gives the
+		/// others the stacking set for them.
+		/// </summary>
+		public void RestackNativeWindows(bool stayOnTop)
+		{
+			foreach (var destination in _destinations) {
+				if (destination is INativeDmdWindow window && !window.IsMovingOrSizing) {
+					int left = window.WindowLeft, top = window.WindowTop, width = window.WindowWidth, height = window.WindowHeight;
+					bool onTop = PlayerWindow.OnTop(stayOnTop, left, top, width, height);
+					if (window.WindowStayOnTop != onTop) window.ConfigureWindow(new DmdWindowLayout(left, top, width, height, onTop));
+				}
+			}
+		}
+
 		public bool TryReadNativeWindowLayout(out int left, out int top, out int width, out int height, out bool stayOnTop, out bool isMovingOrSizing)
 		{
 			foreach (var destination in _destinations) {
