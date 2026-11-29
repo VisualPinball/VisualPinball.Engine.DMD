@@ -116,6 +116,8 @@ namespace VisualPinball.Engine.DMD.Unity
 		private DmdBridgeSettings _settings;
 		private DmdBridgeSettings _appliedSettings;
 		private DmdBridgeSettings _lastFallbackSettings;
+		/// <summary>The stacking set on the component over the INI's, until the INI changes; null while the INI's holds.</summary>
+		private bool? _stayOnTopOverride;
 		private DateTime _appliedConfigWriteTimeUtc;
 		private string _appliedConfigPath;
 		private bool _missingDisplayWarningLogged;
@@ -745,6 +747,10 @@ namespace VisualPinball.Engine.DMD.Unity
 					Logger.Info("[DMD] No DmdDevice.ini found at {Path:l}, using component settings.", configPath);
 					_missingConfigWarningLogged = true;
 				}
+				// without the INI only the component counts, and a restored INI is read anew
+				_appliedConfigPath = null;
+				_appliedConfigWriteTimeUtc = default;
+				_stayOnTopOverride = null;
 				_lastFallbackSettings = fallback.Clone();
 				return fallback;
 			}
@@ -761,12 +767,16 @@ namespace VisualPinball.Engine.DMD.Unity
 				return _settings;
 			}
 
+			var iniChanged = !string.Equals(_appliedConfigPath, configPath, StringComparison.Ordinal) || _appliedConfigWriteTimeUtc != writeTimeUtc;
 			_appliedConfigPath = configPath;
 			_appliedConfigWriteTimeUtc = writeTimeUtc;
 			var fallbackChanged = _lastFallbackSettings != null && !fallback.Equals(_lastFallbackSettings);
 			var settings = DmdBridgeConfig.Load(configPath, fallback);
 			if (fallbackChanged) {
-				ApplyComponentPresentation(_lastFallbackSettings, fallback, settings);
+				_stayOnTopOverride = ApplyComponentPresentation(_lastFallbackSettings, fallback, settings, _stayOnTopOverride);
+			} else if (iniChanged) {
+				// the INI was edited since: what it says now holds, as for the rest of the presentation
+				_stayOnTopOverride = null;
 			}
 			_lastFallbackSettings = fallback.Clone();
 			return settings;
@@ -918,16 +928,21 @@ namespace VisualPinball.Engine.DMD.Unity
 
 		/// <summary>
 		/// The component's look and placement over what DmdDevice.ini says, once one of the component's settings changed.
-		/// The stacking only when it is what changed: the window's own isn't read back into the component, so its value
-		/// can still be the default under an INI's <c>stayontop</c>.
+		/// The stacking only once it was changed on the component: the window's own isn't read back into the component,
+		/// so its value can still be the default under an INI's <c>stayontop</c>. Changed there, it holds through the
+		/// component's other changes.
 		/// </summary>
-		internal static void ApplyComponentPresentation(DmdBridgeSettings previous, DmdBridgeSettings component, DmdBridgeSettings target)
+		/// <param name="stayOnTopOverride">The stacking changed on the component before, null if it wasn't</param>
+		/// <returns>The stacking changed on the component so far, null if it wasn't</returns>
+		internal static bool? ApplyComponentPresentation(DmdBridgeSettings previous, DmdBridgeSettings component, DmdBridgeSettings target, bool? stayOnTopOverride)
 		{
 			var stayOnTop = target.NativeWindowStayOnTop;
 			CopyPresentationSettings(component, target);
-			if (previous != null && component.NativeWindowStayOnTop == previous.NativeWindowStayOnTop) {
-				target.NativeWindowStayOnTop = stayOnTop;
+			if (previous == null || component.NativeWindowStayOnTop != previous.NativeWindowStayOnTop) {
+				return component.NativeWindowStayOnTop;
 			}
+			target.NativeWindowStayOnTop = stayOnTopOverride ?? stayOnTop;
+			return stayOnTopOverride;
 		}
 
 		private static void CopyPresentationSettings(DmdBridgeSettings source, DmdBridgeSettings target)

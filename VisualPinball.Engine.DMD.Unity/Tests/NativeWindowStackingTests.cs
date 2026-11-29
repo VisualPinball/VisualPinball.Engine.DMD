@@ -26,10 +26,12 @@ namespace VisualPinball.Engine.DMD.Tests
 			Assert.That(OnTop(false, new RectInt(1800, 1000, 512, 128), Player), Is.True, "partly over it");
 		}
 
-		private static DmdBridgeSettings ApplyComponent(DmdBridgeSettings previous, DmdBridgeSettings component, DmdBridgeSettings ini)
+		private static DmdBridgeSettings ApplyComponent(DmdBridgeSettings previous, DmdBridgeSettings component, DmdBridgeSettings ini) => ApplyComponent(previous, component, ini, null, out _);
+
+		private static DmdBridgeSettings ApplyComponent(DmdBridgeSettings previous, DmdBridgeSettings component, DmdBridgeSettings ini, bool? stayOnTopOverride, out bool? overrideAfter)
 		{
 			var method = typeof(DmdBridgePlayer).GetMethod("ApplyComponentPresentation", BindingFlags.Static | BindingFlags.NonPublic);
-			method.Invoke(null, new object[] { previous, component, ini });
+			overrideAfter = (bool?)method.Invoke(null, new object[] { previous, component, ini, stayOnTopOverride });
 			return ini;
 		}
 
@@ -50,6 +52,22 @@ namespace VisualPinball.Engine.DMD.Tests
 			var previous = new DmdBridgeSettings { NativeWindowStayOnTop = false };
 			var component = new DmdBridgeSettings { NativeWindowStayOnTop = true };
 			Assert.That(ApplyComponent(previous, component, new DmdBridgeSettings { NativeWindowStayOnTop = false }).NativeWindowStayOnTop, Is.True);
+		}
+
+		[Test]
+		public void TheStackingChangedOnTheComponentHoldsThroughItsOtherEdits()
+		{
+			// the INI says no stayontop; it's turned on on the component, then only the dot size changes
+			var first = ApplyComponent(new DmdBridgeSettings { NativeWindowStayOnTop = false }, new DmdBridgeSettings { NativeWindowStayOnTop = true },
+				new DmdBridgeSettings { NativeWindowStayOnTop = false }, null, out var stayOnTop);
+			Assert.That(first.NativeWindowStayOnTop, Is.True);
+			Assert.That(stayOnTop, Is.True);
+
+			var second = ApplyComponent(new DmdBridgeSettings { NativeWindowStayOnTop = true, DotSize = 0.9f }, new DmdBridgeSettings { NativeWindowStayOnTop = true, DotSize = 0.7f },
+				new DmdBridgeSettings { NativeWindowStayOnTop = false, DotSize = 0.9f }, stayOnTop, out stayOnTop);
+			Assert.That(second.NativeWindowStayOnTop, Is.True);
+			Assert.That(second.DotSize, Is.EqualTo(0.7f));
+			Assert.That(stayOnTop, Is.True);
 		}
 
 		[Test]
