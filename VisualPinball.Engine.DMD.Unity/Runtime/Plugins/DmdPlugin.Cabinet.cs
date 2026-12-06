@@ -23,6 +23,8 @@ namespace VisualPinball.Engine.DMD.Player
 			_cabinet = game.Capabilities.Find<CabinetDisplaySnapshot>(CabinetDisplayCapability.Configuration);
 			_monitorMode = _cabinet?.ModeFor(_application.Plugin.Id, CabinetOutputRole.Dmd) ?? CabinetOutputMode.Custom;
 			if (_monitorMode != CabinetOutputMode.Custom) settings.EnableNativeWindow = false; // Override INI inheritance after effective settings resolve.
+			// in a headset no window can be seen: the DMD shows on the table's own display only
+			if (_cabinet?.SceneOnly == true) { settings.EnableNativeWindow = false; settings.EnableInSceneDisplay = true; }
 			// Hardware panels open from this plug-in's settings, whoever places its monitor output. A busy one stays off.
 			var leases = game.Capabilities.Require<PluginOutputLeases>(UnityPluginCapability.Outputs);
 			foreach (var driver in DmdHardware.Drivers) {
