@@ -9,7 +9,7 @@
     "LibDmd",
     "DMD Extensions"
   ],
-  "unity": "6000.5",
+  "unity": "6000.7",
   "unityRelease": "0f1",
   "dependencies": {
     "org.visualpinball.engine.unity": "0.0.1-preview.255"
