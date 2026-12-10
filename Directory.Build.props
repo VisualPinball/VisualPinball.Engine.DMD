@@ -1,5 +1,5 @@
 <Project>
   <PropertyGroup>
-    <LibDmdVersion>2.5.3</LibDmdVersion>
+    <LibDmdVersion>2.5.4</LibDmdVersion>
   </PropertyGroup>
 </Project>
