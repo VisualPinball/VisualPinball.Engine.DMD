@@ -108,6 +108,23 @@ namespace VisualPinball.Engine.DMD.Tests
 			Assert.That(leases.Owner("serial:COM5"),Is.Null); Assert.That(leases.Owner("usb:pixelcade:auto"),Is.Null); Assert.That(leases.Owner("usb:pin2dmd:auto"),Is.Null);
 		}
 
+		[TestCase(true)]
+		[TestCase(false)]
+		[TestCase(null)]
+		public void AHeadsetGetsTheTablesDisplayInsteadOfAWindow(bool? sceneOnly)
+		{
+			var registry = new PluginResourceRegistry(); var caps = new PluginCapabilities(); var scheduler = new OwnerScheduler(); using var life = new ResourceScope(); using var gameLife = new ResourceScope();
+			using var service = caps.Publish(UnityPluginCapability.Outputs,new PluginOutputLeases());
+			// null: a player that publishes no layout
+			using var layout = sceneOnly.HasValue ? caps.Publish(CabinetDisplayCapability.Configuration,new CabinetDisplaySnapshot(1,1,1,Array.Empty<CabinetDisplayTarget>(),new[] { new CabinetOutputAssignment(Provider,CabinetOutputRole.Dmd,CabinetOutputMode.Custom) },sceneOnly.Value)) : null;
+			using var plugin = (IDisposable)New("DmdPlugin", Application(registry,caps,scheduler,life));
+			var settings = Style(); settings.EnableNativeWindow=true; settings.EnableInSceneDisplay=false;
+			var effective = new PluginSettingsSnapshot(1);
+			var game = new PluginGameContext(new GameIdentity("test","fixture"),"","","fixture",1,effective,caps,registry,gameLife,CancellationToken.None);
+			Call(plugin,"ConfigureCabinetOutputs",game,effective,settings);
+			Assert.That(settings.EnableNativeWindow,Is.EqualTo(sceneOnly!=true)); Assert.That(settings.EnableInSceneDisplay,Is.EqualTo(sceneOnly==true));
+		}
+
 		[Test]
 		public void BusyHardwareIsDisabledWithoutChangingMonitorOrColorizationAndPartialLeasesRollBack()
 		{
